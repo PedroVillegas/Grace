@@ -3,6 +3,9 @@
 
 #include <Bindless.slang>
 
+GRACE_BINDLESS_REQUEST_SAMPLED_IMAGES();
+GRACE_BINDLESS_REQUEST_SAMPLERS();
+
 struct PC
 {
     ImDrawVert* bufVertexAddr;
@@ -50,7 +53,7 @@ FSInput VertEntry(uint vertexId : SV_VulkanVertexID)
 [shader("fragment")]
 float4 FragEntry(FSInput input) : SV_Target
 {
-    Texture2D t = uSampledTextures[PushConst.textureId];
-    SamplerState s = uSamplers[PushConst.samplerId];
+    Texture2D t = uGraceSampledImages[PushConst.textureId];
+    SamplerState s = uGraceSamplers[PushConst.samplerId];
     return input.colour * t.Sample(s, input.uv);
 }
