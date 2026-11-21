@@ -1,4 +1,4 @@
-#include <Private/Grace/ScratchVector.hpp>
+#include <Grace/Detail/ScratchVector.hpp>
 
 #include <gtest/gtest.h>
 

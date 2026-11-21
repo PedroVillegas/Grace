@@ -5,6 +5,9 @@
 .cache/
 .venv/
 
+Build.bat
+imgui.ini
+
 Build/
 Examples/Assets/SPIRV/
 Examples/Bin/

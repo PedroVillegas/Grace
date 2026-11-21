@@ -1,14 +1,14 @@
 #include <gtest/gtest.h>
 
 #include <Grace/Grace.hpp>
-#include <Private/Grace/InternalContainers.hpp>
+#include <Grace/Detail/InternalContainers.hpp>
 
 TEST(ResourceManagement, ResHandleStdConstruction)
 {
     Grace::Context context = {};
     [[maybe_unused]] const Grace::Device* devicePtr = context.DevicePtr(nullptr);
 
-    const Grace::SamplerHandle sampler(0, 0);
+    const Grace::SamplerHandle sampler {};
     EXPECT_EQ(sampler.Exists(), true);
     EXPECT_EQ(sampler.GetHandle(), 0);
     EXPECT_EQ(sampler.GetGeneration(), 0);
@@ -21,7 +21,7 @@ TEST(ResourceManagement, ResHandleCopyConstruction)
     Grace::Context context = {};
     Grace::Device* devicePtr = context.DevicePtr(nullptr);
 
-    const Grace::SamplerHandle sampler = devicePtr->CreateSampler({});
+    const Grace::SamplerHandle sampler = devicePtr->Create<Grace::Sampler>({});
     Grace::SamplerHandle copyConstruct = sampler;
     EXPECT_EQ(copyConstruct.GetHandle(), sampler.GetHandle());
     EXPECT_EQ(copyConstruct.GetGeneration(), sampler.GetHandle());
@@ -34,7 +34,7 @@ TEST(ResourceManagement, ResHandleCopyAssignment)
     Grace::Context context = {};
     Grace::Device* devicePtr = context.DevicePtr(nullptr);
 
-    const Grace::SamplerHandle sampler = devicePtr->CreateSampler({});
+    const Grace::SamplerHandle sampler = devicePtr->Create<Grace::Sampler>({});
     Grace::SamplerHandle copyAssign = {};
     copyAssign = sampler;
     EXPECT_EQ(copyAssign.GetHandle(), sampler.GetHandle());
@@ -48,7 +48,7 @@ TEST(ResourceManagement, ResHandleMoveConstruction)
     Grace::Context context = {};
     Grace::Device* devicePtr = context.DevicePtr(nullptr);
 
-    const Grace::SamplerHandle moveConstruct = devicePtr->CreateSampler({});
+    const Grace::SamplerHandle moveConstruct = devicePtr->Create<Grace::Sampler>({});
     EXPECT_EQ(moveConstruct.GetHandle(), moveConstruct.GetHandle());
     EXPECT_EQ(moveConstruct.GetGeneration(), moveConstruct.GetHandle());
     EXPECT_EQ(Grace::gResHandleRefCounters->samplers.size(), 1);
@@ -61,7 +61,7 @@ TEST(ResourceManagement, ResHandleMoveAssignment)
     Grace::Device* devicePtr = context.DevicePtr(nullptr);
 
     Grace::SamplerHandle moveAssign;
-    moveAssign = devicePtr->CreateSampler({});
+    moveAssign = devicePtr->Create<Grace::Sampler>({});
     EXPECT_EQ(moveAssign.GetHandle(), moveAssign.GetHandle());
     EXPECT_EQ(moveAssign.GetGeneration(), moveAssign.GetHandle());
     EXPECT_EQ(Grace::gResHandleRefCounters->samplers.size(), 1);
@@ -73,7 +73,7 @@ TEST(ResourceManagement, AutoFreeDeferred)
     Grace::Context context = {};
     Grace::Device* devicePtr = context.DevicePtr(nullptr);
 
-    const Grace::FenceHandle fence = devicePtr->CreateFence({
+    const Grace::FenceHandle fence = devicePtr->Create<Grace::Fence>({
         .name = "",
         .flags = Grace::FenceFlags::CreateSignalled,
     });
@@ -81,13 +81,13 @@ TEST(ResourceManagement, AutoFreeDeferred)
     uint32_t previousHandle = ~0U;
 
     {
-        const Grace::SamplerHandle sampler = devicePtr->CreateSampler({});
+        const Grace::SamplerHandle sampler = devicePtr->Create<Grace::Sampler>({});
         previousHandle = sampler.GetHandle();
     }
 
     devicePtr->AdvanceToNextFrame();
     devicePtr->WaitForFence(fence);
 
-    const Grace::SamplerHandle sampler = devicePtr->CreateSampler({});
+    const Grace::SamplerHandle sampler = devicePtr->Create<Grace::Sampler>({});
     EXPECT_EQ(sampler.GetHandle(), previousHandle);
 }
