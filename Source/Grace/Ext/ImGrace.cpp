@@ -15,8 +15,8 @@ ImGrace::ImGrace(Device* gpu) : mGpu(gpu)
     mPlRenderDrawData = mGpu->Create<GraphicsPipeline>({
         .name = "ImGuiGrace.PlRenderDrawData",
         .shaders = {
-            ShaderDesc(ShaderStage::Vertex, GRACE_INTERNAL_SPV "/ImGuiGraceRender.slang.VertEntry.spv"),
-            ShaderDesc(ShaderStage::Fragment, GRACE_INTERNAL_SPV "/ImGuiGraceRender.slang.FragEntry.spv"),
+            ShaderDesc(GRACE_INTERNAL_SPV "/ImGuiGraceRender.slang.VertEntry.spv"),
+            ShaderDesc(GRACE_INTERNAL_SPV "/ImGuiGraceRender.slang.FragEntry.spv"),
         },
         .graphicsState = GraphicsState({
             .colourAttachmentFormats = { Format::RGBA8_SRGB },
@@ -85,11 +85,10 @@ void ImGrace::Draw(ImDrawData* drawData, CommandBuffer& cmd)
         ImDrawIdx* indexDest = nullptr;
 
         DebugReporter::Check(vmaMapMemory(mGpu->GetVmaHandle(),
-                                                 mGpu->Get<Buffer>(mBufVertex).GetAllocation(),
-                                                 reinterpret_cast<void**>(&vertexDest)));
-        DebugReporter::Check(vmaMapMemory(mGpu->GetVmaHandle(),
-                                                 mGpu->Get<Buffer>(mBufIndex).GetAllocation(),
-                                                 reinterpret_cast<void**>(&indexDest)));
+                                          mGpu->Get<Buffer>(mBufVertex).GetAllocation(),
+                                          reinterpret_cast<void**>(&vertexDest)));
+        DebugReporter::Check(vmaMapMemory(
+            mGpu->GetVmaHandle(), mGpu->Get<Buffer>(mBufIndex).GetAllocation(), reinterpret_cast<void**>(&indexDest)));
 
         for (const ImDrawList* drawList : drawData->CmdLists)
         {
@@ -116,8 +115,7 @@ void ImGrace::Draw(ImDrawData* drawData, CommandBuffer& cmd)
 
     // Bind pipeline & index buffer:
     cmd.BindPipeline(mPlRenderDrawData);
-    const IndexType indexType =
-        sizeof(ImDrawIdx) == sizeof(uint32_t) ? IndexType::UInt32 : IndexType::UInt16;
+    const IndexType indexType = sizeof(ImDrawIdx) == sizeof(uint32_t) ? IndexType::UInt32 : IndexType::UInt16;
     cmd.BindIndexBuffer(mBufIndex, 0, indexType);
 
     // Setup scale and translation:

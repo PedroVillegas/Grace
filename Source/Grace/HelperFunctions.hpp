@@ -253,14 +253,6 @@ GRACE_NODISCARD VkSubmitInfo2 SubmitInfo(VkCommandBufferSubmitInfo* cmdInfo,
                                          VkSemaphoreSubmitInfo* signalSemaphoreInfo,
                                          VkSemaphoreSubmitInfo* waitSemaphoreInfo);
 
-GRACE_NODISCARD std::vector<char> ReadSpvFile(const std::filesystem::path& filename);
-
-GRACE_API void CreateShaderModule(VkDevice device, const std::filesystem::path& filename, VkShaderModule& shaderModule);
-
-GRACE_NODISCARD GRACE_API VkPipelineShaderStageCreateInfo ShaderStageCreateInfo(VkShaderStageFlagBits stage,
-                                                                                VkShaderModule module,
-                                                                                std::string_view entry);
-
 struct QueueFamilyIndices
 {
     std::optional<uint32_t> transferFamily = {};

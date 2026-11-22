@@ -18,16 +18,14 @@ int main()
     const Grace::ComputePipelineHandle streamCompactionPipeline = pDevice->Create<Grace::ComputePipeline>({
         .name = "Example04::streamCompactionPipeline",
         .shader =
-            Grace::ShaderDesc(Grace::ShaderStage::Compute,
-                              StreamCompaction_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "04_StreamCompaction.slang.spv"),
+            Grace::ShaderDesc(StreamCompaction_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "04_StreamCompaction.slang.spv"),
         .layout = pDevice->GetSolePipelineLayout(),
     });
 
     const Grace::ComputePipelineHandle streamCompactionNonOrderPreservingPipeline =
         pDevice->Create<Grace::ComputePipeline>({
             .name = "Example04::streamCompactionNonOrderPreservingPipeline",
-            .shader = Grace::ShaderDesc(Grace::ShaderStage::Compute,
-                                        StreamCompaction_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY
+            .shader = Grace::ShaderDesc(StreamCompaction_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY
                                         "04_StreamCompactionNonOrderPreserving.slang.spv"),
             .layout = pDevice->GetSolePipelineLayout(),
         });

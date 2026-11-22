@@ -1,7 +1,70 @@
-#include "spdlog/spdlog.h"
 #include <Grace/GpuPipelineGroup.hpp>
 #include <Grace/Device.hpp>
 #include <Grace/Detail/ScratchVector.hpp>
+#include <spirv_reflect.h>
+#include <fstream>
+
+static VkPipelineShaderStageCreateInfo
+ShaderStageCreateInfo(VkShaderStageFlagBits stage, VkShaderModule module, std::string_view entry)
+{
+    GRACE_ASSERT(module != nullptr);
+
+    return VkPipelineShaderStageCreateInfo({
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+        .pNext = nullptr,
+        .stage = stage,
+        .module = module,
+        .pName = entry.data(),
+    });
+}
+
+static std::vector<char> ReadSpvFile(const std::filesystem::path& filename)
+{
+    GRACE_ASSERT(std::filesystem::exists(filename));
+
+    std::ifstream file(filename, std::ios::ate | std::ios::binary);
+
+    if (!file.is_open())
+    {
+        GRACE_ERROR("Failed to open file! {}", filename.string());
+    }
+
+    size_t fileSize = (size_t) file.tellg();
+    std::vector<char> buffer(fileSize);
+
+    file.seekg(0);
+    file.read(buffer.data(), fileSize);
+    file.close();
+
+    return buffer;
+}
+
+static void CreateShaderModule(VkDevice device,
+                               const std::filesystem::path& filename,
+                               const std::vector<char>& shaderCode,
+                               VkShaderModule& shaderModule,
+                               SpvReflectShaderModule& spvShaderModule)
+{
+    GRACE_ASSERT(device != nullptr);
+    GRACE_ASSERT(std::filesystem::exists(filename));
+
+    SpvReflectResult result = spvReflectCreateShaderModule2(
+        SPV_REFLECT_MODULE_FLAG_NO_COPY, shaderCode.size(), shaderCode.data(), &spvShaderModule);
+
+    GRACE_ASSERT(result == SPV_REFLECT_RESULT_SUCCESS);
+
+    VkShaderModuleCreateInfo smci = {
+        .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+        .pNext = nullptr,
+        .flags = 0,
+        .codeSize = shaderCode.size(),
+        .pCode = reinterpret_cast<const uint32_t*>(shaderCode.data()),
+    };
+
+    Grace::DebugReporter::Check(vkCreateShaderModule(device, &smci, nullptr, &shaderModule));
+    const std::string shaderModuleDebugName = filename.filename().string();
+    Grace::AssignDebugName<VkShaderModule>(device, shaderModule, shaderModuleDebugName.c_str());
+}
 
 namespace Grace
 {
@@ -81,17 +144,27 @@ Pipeline<PipelineType::Graphics>::Pipeline(Device* device, const GpuGraphicsPipe
     ScratchVector<VkShaderModule> shaderModules = {};
     shaderModules.reserve(desc.shaders.size());
 
-    for (const ShaderDesc& shader : desc.shaders)
+    ScratchVector<SpvReflectShaderModule> spvShaderModules(desc.shaders.size());
+
+    // The spv sources need to be alive for as long as the SpvReflectShaderModules to avoid garbage const char*
+    ScratchVector<std::vector<char>> spvSources(desc.shaders.size());
+
+    for (uint32_t i = 0; i < desc.shaders.size(); i++)
     {
-        std::filesystem::path filepath = shader.name;
+        const ShaderDesc& shader = desc.shaders.begin()[i];
+        std::filesystem::path filepath = shader.spirvPath;
+        spvSources[i] = std::move(ReadSpvFile(filepath));
 
         GRACE_ASSERT(std::filesystem::exists(filepath));
-        GRACE_ASSERT(shader.name.ends_with(".spv"));
+        GRACE_ASSERT(shader.spirvPath.ends_with(".spv"));
 
         VkShaderModule shaderModule = nullptr;
-        CreateShaderModule(device->VkHandle(), filepath, shaderModule);
-        shaderStages.push_back(
-            ShaderStageCreateInfo(static_cast<VkShaderStageFlagBits>(shader.stage), shaderModule, shader.entry));
+        SpvReflectShaderModule& spvShaderModule = spvShaderModules[i];
+        CreateShaderModule(device->VkHandle(), filepath, spvSources[i], shaderModule, spvShaderModule);
+
+        shaderStages.push_back(ShaderStageCreateInfo(static_cast<VkShaderStageFlagBits>(spvShaderModule.shader_stage),
+                                                     shaderModule,
+                                                     spvShaderModule.entry_point_name));
         shaderModules.push_back(shaderModule);
     }
 
@@ -291,6 +364,11 @@ Pipeline<PipelineType::Graphics>::Pipeline(Device* device, const GpuGraphicsPipe
         vkDestroyShaderModule(device->VkHandle(), module, nullptr);
     }
 
+    for (SpvReflectShaderModule& module : spvShaderModules)
+    {
+        spvReflectDestroyShaderModule(&module);
+    }
+
     if (mPipeline != nullptr)
     {
         AssignDebugName<VkPipeline>(device->VkHandle(), mPipeline, desc.name);
@@ -304,15 +382,21 @@ Pipeline<PipelineType::Compute>::Pipeline(Device* device, const GpuComputePipeli
 
     const ShaderDesc& shader = desc.shader;
 
-    const std::filesystem::path filepath = shader.name;
+    const std::filesystem::path filepath = shader.spirvPath;
 
     GRACE_ASSERT(std::filesystem::exists(filepath));
-    GRACE_ASSERT(shader.name.ends_with(".spv"));
+    GRACE_ASSERT(shader.spirvPath.ends_with(".spv"));
+
+    // The spv source needs to be alive for as long as the SpvReflectShaderModules to avoid garbage const char*
+    std::vector<char> spvSource = ReadSpvFile(filepath);
 
     VkShaderModule shaderModule = nullptr;
-    CreateShaderModule(mDevice->VkHandle(), filepath, shaderModule);
+    SpvReflectShaderModule spvShaderModule = {};
+    CreateShaderModule(mDevice->VkHandle(), filepath, spvSource, shaderModule, spvShaderModule);
     const VkPipelineShaderStageCreateInfo shaderStageCreateInfo =
-        ShaderStageCreateInfo(static_cast<VkShaderStageFlagBits>(shader.stage), shaderModule, shader.entry);
+        ShaderStageCreateInfo(static_cast<VkShaderStageFlagBits>(spvShaderModule.shader_stage),
+                              shaderModule,
+                              spvShaderModule.entry_point_name);
 
     const VkComputePipelineCreateInfo cpci = {
         .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
@@ -327,6 +411,7 @@ Pipeline<PipelineType::Compute>::Pipeline(Device* device, const GpuComputePipeli
     DebugReporter::Check(vkCreateComputePipelines(mDevice->VkHandle(), nullptr, 1, &cpci, nullptr, &mPipeline));
 
     vkDestroyShaderModule(mDevice->VkHandle(), shaderModule, nullptr);
+    spvReflectDestroyShaderModule(&spvShaderModule);
 
     if (mPipeline != nullptr)
     {

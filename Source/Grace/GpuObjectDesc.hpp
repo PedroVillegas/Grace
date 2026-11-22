@@ -70,9 +70,7 @@ struct GpuObjectDesc<Sampler>
 
 struct GRACE_API ShaderDesc
 {
-    ShaderStage stage;
-    std::string name;
-    std::string entry = "main";
+    std::string spirvPath;
 };
 
 struct GRACE_API GraphicsState

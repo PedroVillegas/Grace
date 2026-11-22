@@ -24,7 +24,20 @@ FetchContent_Declare(
 	URL https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/archive/refs/tags/v3.3.0.zip
 )
 
-FetchContent_MakeAvailable(vma pybind yaml-cpp spdlog)
+FetchContent_Declare(
+	spirv-reflect
+	GIT_REPOSITORY 	https://github.com/KhronosGroup/SPIRV-Reflect.git
+	GIT_TAG 		vulkan-sdk-1.4.363.0
+)
+
+set(SPIRV_REFLECT_EXECUTABLE     OFF)
+set(SPIRV_REFLECT_STATIC_LIB     ON)
+set(SPIRV_REFLECT_BUILD_TESTS    OFF)
+set(SPIRV_REFLECT_ENABLE_ASSERTS ON)
+set(SPIRV_REFLECT_ENABLE_ASAN    OFF)
+set(SPIRV_REFLECT_INSTALL        ON)
+
+FetchContent_MakeAvailable(vma pybind yaml-cpp spdlog spirv-reflect)
 
 if (NOT DEFINED GRACE_TARGET_VULKAN_API_VERSION)
 	message(STATUS "[GRACE_WARN] GRACE_TARGET_VULKAN_API_VERSION was not defined - default is 1.3!")
@@ -113,6 +126,7 @@ target_link_libraries(Grace PUBLIC
 	spdlog
 	pybind11::embed
 	glfw
+	spirv-reflect-static
 )
 
 target_compile_definitions(Grace PUBLIC

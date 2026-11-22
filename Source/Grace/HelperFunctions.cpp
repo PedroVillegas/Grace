@@ -125,61 +125,6 @@ VkSubmitInfo2 SubmitInfo(VkCommandBufferSubmitInfo* cmdInfo,
     return submitInfo;
 }
 
-VkPipelineShaderStageCreateInfo
-ShaderStageCreateInfo(VkShaderStageFlagBits stage, VkShaderModule module, std::string_view entry)
-{
-    GRACE_ASSERT(module != nullptr);
-
-    return VkPipelineShaderStageCreateInfo({
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-        .pNext = nullptr,
-        .stage = stage,
-        .module = module,
-        .pName = entry.data(),
-    });
-}
-
-void CreateShaderModule(VkDevice device, const std::filesystem::path& filename, VkShaderModule& shaderModule)
-{
-    GRACE_ASSERT(device != nullptr);
-    GRACE_ASSERT(std::filesystem::exists(filename));
-
-    auto shaderCode = ReadSpvFile(filename);
-
-    VkShaderModuleCreateInfo smci = {
-        .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
-        .pNext = nullptr,
-        .flags = 0,
-        .codeSize = shaderCode.size(),
-        .pCode = reinterpret_cast<const uint32_t*>(shaderCode.data()),
-    };
-
-    DebugReporter::Check(vkCreateShaderModule(device, &smci, nullptr, &shaderModule));
-    const std::string shaderModuleDebugName = filename.filename().string();
-    AssignDebugName<VkShaderModule>(device, shaderModule, shaderModuleDebugName.c_str());
-}
-
-std::vector<char> ReadSpvFile(const std::filesystem::path& filename)
-{
-    GRACE_ASSERT(std::filesystem::exists(filename));
-
-    std::ifstream file(filename, std::ios::ate | std::ios::binary);
-
-    if (!file.is_open())
-    {
-        std::cout << "Failed to open file!\n";
-    }
-
-    size_t fileSize = (size_t) file.tellg();
-    std::vector<char> buffer(fileSize);
-
-    file.seekg(0);
-    file.read(buffer.data(), fileSize);
-    file.close();
-
-    return buffer;
-}
-
 QueueFamilyIndices FindQueueFamilies(VkPhysicalDevice physicalDevice, VkSurfaceKHR surfaceKHR)
 {
     GRACE_ASSERT(physicalDevice != nullptr);

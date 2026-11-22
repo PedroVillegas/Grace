@@ -40,8 +40,7 @@ int main()
 
     Grace::ComputePipelineHandle simpleComputeShaderPipeline = pDevice->Create<Grace::ComputePipeline>({
         .name = "Example03::simpleComputeShaderPipeline",
-        .shader = Grace::ShaderDesc(Grace::ShaderStage::Compute,
-                                    ComputeShader_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "03_ComputeShader.slang.spv"),
+        .shader = Grace::ShaderDesc(ComputeShader_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "03_ComputeShader.slang.spv"),
         .layout = pDevice->GetSolePipelineLayout(),
     });
 
@@ -83,8 +82,7 @@ int main()
             simpleComputeShaderPipeline = pDevice->Create<Grace::ComputePipeline>({
                 .name = "Example03::simpleComputeShaderPipeline",
                 .shader =
-                    Grace::ShaderDesc(Grace::ShaderStage::Compute,
-                                      ComputeShader_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "03_ComputeShader.slang.spv"),
+                    Grace::ShaderDesc(ComputeShader_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "03_ComputeShader.slang.spv"),
                 .layout = pDevice->GetSolePipelineLayout(),
             });
         }
