@@ -258,7 +258,8 @@ GRACE_NODISCARD std::vector<char> ReadSpvFile(const std::filesystem::path& filen
 GRACE_API void CreateShaderModule(VkDevice device, const std::filesystem::path& filename, VkShaderModule& shaderModule);
 
 GRACE_NODISCARD GRACE_API VkPipelineShaderStageCreateInfo ShaderStageCreateInfo(VkShaderStageFlagBits stage,
-                                                                                VkShaderModule module);
+                                                                                VkShaderModule module,
+                                                                                std::string_view entry);
 
 struct QueueFamilyIndices
 {

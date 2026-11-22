@@ -125,15 +125,18 @@ VkSubmitInfo2 SubmitInfo(VkCommandBufferSubmitInfo* cmdInfo,
     return submitInfo;
 }
 
-VkPipelineShaderStageCreateInfo ShaderStageCreateInfo(VkShaderStageFlagBits stage, VkShaderModule module)
+VkPipelineShaderStageCreateInfo
+ShaderStageCreateInfo(VkShaderStageFlagBits stage, VkShaderModule module, std::string_view entry)
 {
     GRACE_ASSERT(module != nullptr);
 
-    return VkPipelineShaderStageCreateInfo({ .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-                                             .pNext = nullptr,
-                                             .stage = stage,
-                                             .module = module,
-                                             .pName = "main" });
+    return VkPipelineShaderStageCreateInfo({
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+        .pNext = nullptr,
+        .stage = stage,
+        .module = module,
+        .pName = entry.data(),
+    });
 }
 
 void CreateShaderModule(VkDevice device, const std::filesystem::path& filename, VkShaderModule& shaderModule)

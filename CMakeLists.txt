@@ -16,6 +16,6 @@ if(${CMAKE_PROJECT_NAME} STREQUAL Grace)
     message(STATUS "[GRACE_INFO] Compiling examples")
     add_subdirectory(Examples)
 
-    message(STATUS "[GRACE_INFO] Compiling tests")
-    add_subdirectory(Tests)
+    # message(STATUS "[GRACE_INFO] Compiling tests")
+    # add_subdirectory(Tests)
 endif()

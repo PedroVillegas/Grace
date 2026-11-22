@@ -1,3 +1,4 @@
+#include "spdlog/spdlog.h"
 #include <Grace/GpuPipelineGroup.hpp>
 #include <Grace/Device.hpp>
 #include <Grace/Detail/ScratchVector.hpp>
@@ -89,7 +90,8 @@ Pipeline<PipelineType::Graphics>::Pipeline(Device* device, const GpuGraphicsPipe
 
         VkShaderModule shaderModule = nullptr;
         CreateShaderModule(device->VkHandle(), filepath, shaderModule);
-        shaderStages.push_back(ShaderStageCreateInfo(static_cast<VkShaderStageFlagBits>(shader.stage), shaderModule));
+        shaderStages.push_back(
+            ShaderStageCreateInfo(static_cast<VkShaderStageFlagBits>(shader.stage), shaderModule, shader.entry));
         shaderModules.push_back(shaderModule);
     }
 
@@ -310,7 +312,7 @@ Pipeline<PipelineType::Compute>::Pipeline(Device* device, const GpuComputePipeli
     VkShaderModule shaderModule = nullptr;
     CreateShaderModule(mDevice->VkHandle(), filepath, shaderModule);
     const VkPipelineShaderStageCreateInfo shaderStageCreateInfo =
-        ShaderStageCreateInfo(static_cast<VkShaderStageFlagBits>(shader.stage), shaderModule);
+        ShaderStageCreateInfo(static_cast<VkShaderStageFlagBits>(shader.stage), shaderModule, shader.entry);
 
     const VkComputePipelineCreateInfo cpci = {
         .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,

@@ -72,6 +72,7 @@ struct GRACE_API ShaderDesc
 {
     ShaderStage stage;
     std::string name;
+    std::string entry = "main";
 };
 
 struct GRACE_API GraphicsState
