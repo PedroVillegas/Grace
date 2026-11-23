@@ -181,8 +181,9 @@ class ShaderCompilationManager:
             entries.clear()
             outputFiles.clear()
 
-            filename, extension = os.path.splitext(sh)
-            basename = os.path.basename(sh)
+            shader_path = Path(sh)
+            extension = shader_path.suffix
+            basename = shader_path.name
 
             with open(sh, 'r') as f:
                 s = f.readlines(100)
@@ -230,7 +231,7 @@ class ShaderCompilationManager:
 
 def DependenciesModified(spv: str, ext: str) -> bool:
     depfile = spv + ".d"
-    if not os.path.exists(depfile):
+    if not Path(depfile).exists():
         return True
     
     paths = []
@@ -242,9 +243,12 @@ def DependenciesModified(spv: str, ext: str) -> bool:
         paths = parse_dependency_file(depfile, "hlsl")
 
     # If input older than output then do not recompile
+    spv_path = Path(spv)
+    spv_mtime = spv_path.stat().st_mtime
+
     for file in paths:
         path = Path(file).resolve()
-        if os.path.getmtime(path) > os.path.getmtime(spv):
+        if path.stat().st_mtime > spv_mtime:
             return True
 
     return False
@@ -318,12 +322,6 @@ def CompileHlsl(hlslc: str,
     
     subprocess.run(cmd)
 
-def StripEscapeChar(string: str) -> str:
-    stripped = ""
-    for i, char in enumerate(string):
-        stripped += "" if char == '\\' and string[i-1] != '\\' else char
-    return stripped
-
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Script to compile Slang/HLSL/GLSL shaders to SPIR-V')
@@ -349,7 +347,6 @@ if __name__ == '__main__':
         args.spirv_dir
     )
 
-    if not os.path.exists(args.spirv_dir):
-        os.mkdir(args.spirv_dir)
+    Path(args.spirv_dir).mkdir(parents=True, exist_ok=True)
 
     scm.Compile()
