@@ -1,4 +1,4 @@
-// GRACE_DO_NOT_COMPILE
+// grace no_compile
 
 #ifndef _STREAM_COMPACTION_H_
 #define _STREAM_COMPACTION_H_

@@ -84,10 +84,10 @@ int main()
             pDevice->WaitIdle();
             pDevice->Free<Grace::GraphicsPipeline>(helloTrianglePH);
 
-            Grace::Ext::CompileGlsl(HelloTriangle_GRACE_SHADER_PROP_BASE_DIRECTORY "01_HelloTriangle.vert",
-                                    HelloTriangle_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY,
-                                    HelloTriangle_GRACE_SHADER_PROP_GLSL_COMPILER,
-                                    {});
+            // Grace::Ext::CompileGlsl(HelloTriangle_GRACE_SHADER_PROP_BASE_DIRECTORY "01_HelloTriangle.vert",
+            //                         HelloTriangle_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY,
+            //                         HelloTriangle_GRACE_SHADER_PROP_GLSL_COMPILER,
+            //                         {});
 
             helloTrianglePH = pDevice->Create<Grace::GraphicsPipeline>({
                 .name = "Example01::helloTrianglePH",

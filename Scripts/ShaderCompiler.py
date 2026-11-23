@@ -13,6 +13,9 @@ ALL_SHADER_FILE_EXTENSIONS: set[str] = {'.slang', '.hlsl', '.glsl', '.vert', '.v
                                         '.rchit', '.rint', '.rcall'}
 
 PRAGMA_DO_NOT_COMPILE_CHAR_COUNT: int = 23
+GRACE_ENTRY_NAME_REGEX_PATTERN = r'//\s*grace\s+entry\s+(.+?)(?:, .+)?$'
+GRACE_STAGE_VERSION_REGEX_PATTERN = r'//\s*grace\s+entry\s+[\w]+,\s+([\w]+)'
+GRACE_NO_COMPILE_DIRECTIVE_REGEX_PATTERN = r'//\s*grace\s+no_compile'
 
 
 class ShaderCompilationManager:
@@ -66,6 +69,7 @@ class ShaderCompilationManager:
     def Compile(self):
         entries = []
         outputFiles = []
+        stageVersions = []
         for sh in self.shaders:
             begin = timer()
 
@@ -80,22 +84,24 @@ class ShaderCompilationManager:
                 shouldCompile = True
 
                 for l in s:
-                    if l[:8].lower() != "// grace":
-                        continue
-
-                    directive = l.strip(' \n')
-
-                    if directive == "// grace no_compile" or directive == "// GRACE_DO_NOT_COMPILE":
+                    entryNameMatch = re.search(GRACE_ENTRY_NAME_REGEX_PATTERN, l)
+                    if entryNameMatch:
+                        entryName = entryNameMatch.group(1)
+                        entries.append(entryName)
+                        outputFiles.append(f'{self.spirv_dir}/{basename}.{entryName}.spv')
+                        
+                    stageVersionMatch = re.search(GRACE_STAGE_VERSION_REGEX_PATTERN, l)
+                    if stageVersionMatch:
+                        stageVersion = stageVersionMatch.group(1)
+                        stageVersions.append(stageVersion)
+                        
+                    if re.search(GRACE_NO_COMPILE_DIRECTIVE_REGEX_PATTERN, l) is not None:
                         shouldCompile = False
-
-                    if "// grace entry " in directive:
-                        entry = directive[15:]
-                        entries.append(entry)
-                        outputFiles.append(f'{self.spirv_dir}/{basename}.{entry}.spv')
+                        break
 
                 if not shouldCompile:
                     continue
-
+            
             if not entries:
                 entries.append("main")
                 outputFiles.append(f'{self.spirv_dir}/{basename}.spv')
@@ -108,8 +114,8 @@ class ShaderCompilationManager:
                     CompileSlang(self.slangc, self.slangc_args, entries[i], sh, outputFiles[i])
                 elif extension in GLSL_EXTENSIONS:
                     CompileGlsl(self.glslc, self.glslc_args, sh, outputFiles[i])
-                # elif extension in HLSL_EXTENSIONS:
-                #     CompileHlsl(self.hlslc, self.hlslc_args, sh, outputfile)
+                elif extension in HLSL_EXTENSIONS:
+                    CompileHlsl(self.hlslc, self.hlslc_args, entries[i], stageVersions[i], sh, outputFiles[i])
                 else:
                     print(f"Unknown shader extension -- '{sh}'")
 
@@ -185,12 +191,38 @@ def CompileGlsl(glslc: str,
         cmd += glslc_args[0].split(' ~ ')
 
     subprocess.run(cmd)
-
+    
 def CompileHlsl(hlslc: str,
                 hlslc_args: str | None,
+                entry: str,
+                stageVersion: str,
                 filepath: str,
                 outputfile: str):
-    pass
+    # dxc doesn't seem to be able to generate both a spv and dependency file in one command
+    cmd: list[str] = [
+        hlslc,
+        '-spirv',
+        '-fspv-target-env=vulkan1.3',
+        # '-fspv-reflect',
+        '-fspv-use-vulkan-memory-model',
+        '-T', stageVersion,
+        '-E', entry,
+        '-Fo', outputfile,
+        filepath
+    ]
+    
+    subprocess.run(cmd)
+    
+    cmd = [
+        hlslc,
+        '-T', stageVersion,
+        '-E', entry,
+        '-MD',
+        '-MF', f'{outputfile}.d',
+        filepath
+    ]
+    
+    subprocess.run(cmd)
 
 def StripEscapeChar(string: str) -> str:
     stripped = ""

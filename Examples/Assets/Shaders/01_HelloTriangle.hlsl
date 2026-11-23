@@ -1,3 +1,6 @@
+// grace entry VertMain, vs_6_4
+// grace entry FragMain, ps_6_4
+
 struct VSOutput
 {
     float4 Position : SV_POSITION;
