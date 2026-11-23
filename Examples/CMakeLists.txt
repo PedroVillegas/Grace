@@ -32,11 +32,11 @@ grace_target_shader_properties(HelloTriangle
 	SPV_OUT_DIR
 	${CMAKE_CURRENT_SOURCE_DIR}/Assets/SPIRV
 )
-# grace_target_compile_glsl_shaders(HelloTriangle
-# 	SOURCES
-# 		01_HelloTriangle.frag
-# 		01_HelloTriangle.vert
-# )
+grace_target_compile_glsl_shaders(HelloTriangle
+	SOURCES
+		01_HelloTriangle.frag
+		01_HelloTriangle.vert
+)
 grace_target_compile_hlsl_shaders(HelloTriangle
 	COMPILER ${CMAKE_CURRENT_SOURCE_DIR}/Bin/dxc_2026_09_29/bin/x64/dxc.exe
 	SOURCES 01_HelloTriangle.hlsl

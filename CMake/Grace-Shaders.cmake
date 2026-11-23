@@ -73,11 +73,11 @@ function(grace_target_compile_slang_shaders TARGET)
 	)
 
 	add_custom_target(
-		${TARGET}-ShaderCompilation ALL
+		${TARGET}_SLANG_ShaderCompilation ALL
 		COMMAND ${PY_SHADER_COMPILATION_CMD}
 	)
 
-	add_dependencies(${TARGET} ${TARGET}-ShaderCompilation)
+	add_dependencies(${TARGET} ${TARGET}_SLANG_ShaderCompilation)
 
 	if (NOT DEFINED ${TARGET}_GRACE_SHADER_PROP_SLANG_COMPILER)
 		target_compile_definitions(${TARGET} PRIVATE
@@ -134,11 +134,11 @@ function(grace_target_compile_glsl_shaders TARGET)
 	)
 
 	add_custom_target(
-		${TARGET}-ShaderCompilation ALL
+		${TARGET}_GLSL_ShaderCompilation ALL
 		COMMAND ${PY_SHADER_COMPILATION_CMD}
 	)
 
-	add_dependencies(${TARGET} ${TARGET}-ShaderCompilation)
+	add_dependencies(${TARGET} ${TARGET}_GLSL_ShaderCompilation)
 
 	if (NOT DEFINED ${TARGET}_GRACE_SHADER_PROP_GLSL_COMPILER)
 		target_compile_definitions(${TARGET} PRIVATE
@@ -195,11 +195,11 @@ function(grace_target_compile_hlsl_shaders TARGET)
 	)
 
 	add_custom_target(
-		${TARGET}-ShaderCompilation ALL
+		${TARGET}_HLSL_ShaderCompilation ALL
 		COMMAND ${PY_SHADER_COMPILATION_CMD}
 	)
 
-	add_dependencies(${TARGET} ${TARGET}-ShaderCompilation)
+	add_dependencies(${TARGET} ${TARGET}_HLSL_ShaderCompilation)
 
 	if (NOT DEFINED ${TARGET}_GRACE_SHADER_PROP_HLSL_COMPILER)
 		target_compile_definitions(${TARGET} PRIVATE

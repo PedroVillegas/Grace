@@ -2,6 +2,7 @@ import argparse
 import os
 import subprocess
 import re
+from pathlib import Path
 from timeit import default_timer as timer
 
 SLANG_EXTENSIONS: set[str] = {'.slang'}
@@ -16,6 +17,110 @@ PRAGMA_DO_NOT_COMPILE_CHAR_COUNT: int = 23
 GRACE_ENTRY_NAME_REGEX_PATTERN = r'//\s*grace\s+entry\s+(.+?)(?:, .+)?$'
 GRACE_STAGE_VERSION_REGEX_PATTERN = r'//\s*grace\s+entry\s+[\w]+,\s+([\w]+)'
 GRACE_NO_COMPILE_DIRECTIVE_REGEX_PATTERN = r'//\s*grace\s+no_compile'
+
+# Matches path starts such as C:\... and C:/...
+# Also accepts Makefile-escaped drive colons such as C\:/...
+_WINDOWS_PATH_START = re.compile(r"[A-Za-z](?:\\:|:)[/\\]")
+
+
+def _rule_separator(text):
+    """Find the colon followed by whitespace that separates target and deps."""
+    for match in re.finditer(r":(?=\s)", text):
+        return match.start()
+    return None
+
+
+def _decode_make_escapes(path):
+    """Decode escaped spaces, colons, and backslashes in a dependency path."""
+    path = path.replace(r"\\", "\\")
+    path = path.replace(r"\ ", " ")
+    path = path.replace(r"\:", ":")
+    return path
+
+
+def _slang_dependencies(text):
+    """Parse escaped Makefile words, preserving Windows path separators."""
+    deps = []
+    word = []
+    i = 0
+
+    while i < len(text):
+        char = text[i]
+
+        if char == "\\" and i + 1 < len(text):
+            next_char = text[i + 1]
+
+            if next_char == "\\":
+                # Makefile-escaped backslash.
+                word.append("\\")
+                i += 2
+            elif next_char.isspace() or next_char == ":":
+                # Escaped space or colon.
+                word.append(next_char)
+                i += 2
+            else:
+                # Ordinary Windows path separator.
+                word.append("\\")
+                i += 1
+
+        elif char.isspace():
+            if word:
+                deps.append("".join(word))
+                word = []
+            i += 1
+        else:
+            word.append(char)
+            i += 1
+
+    if word:
+        deps.append("".join(word))
+
+    return deps
+
+
+def _unescaped_path_dependencies(text):
+    """
+    Split dependencies at whitespace before the next absolute Windows path.
+    Spaces within a path are not treated as separators.
+    """
+    starts = [
+        match.start()
+        for match in _WINDOWS_PATH_START.finditer(text)
+        if match.start() == 0 or text[match.start() - 1].isspace()
+    ]
+
+    deps = []
+    for index, start in enumerate(starts):
+        end = starts[index + 1] if index + 1 < len(starts) else len(text)
+        path = text[start:end].strip()
+        if path:
+            deps.append(_decode_make_escapes(path))
+
+    return deps
+
+
+def parse_dependency_file(filename, format):
+    text = Path(filename).read_text(encoding="utf-8")
+    text = re.sub(r"\\\r?\n", " ", text)  # Join Makefile continuations.
+
+    separator = _rule_separator(text)
+    if separator is None:
+        return []
+
+    prerequisite_text = text[separator + 1:].strip()
+
+    if format.lower() == "slang":
+        dependencies = _slang_dependencies(prerequisite_text)
+    elif format.lower() in {"glsl", "hlsl"}:
+        dependencies = _unescaped_path_dependencies(prerequisite_text)
+    else:
+        raise ValueError("format must be 'glsl', 'hlsl', or 'slang'")
+
+    # Keep absolute Windows paths only.
+    return [
+        dep for dep in dependencies
+        if re.match(r"^[A-Za-z]:[\\/]", dep)
+    ]
 
 
 class ShaderCompilationManager:
@@ -127,30 +232,19 @@ def DependenciesModified(spv: str, ext: str) -> bool:
     depfile = spv + ".d"
     if not os.path.exists(depfile):
         return True
-
-    with open(depfile, 'r') as f:
-        # Ignore spv file, colon, space and trailing '\n'
-        content = f.read()
-        if ext in SLANG_EXTENSIONS:
-            content = StripEscapeChar(content)
-        m = re.search(r'\.spv\:\s*', content)
-        deps = content[m.span()[1]: -1].split()
-
-    paths: list[str] = []
-    newPathBeginInd = 0
-    for ind, string in enumerate(deps):
-        base, ext = os.path.splitext(string)
-        path = ""
-        if ext in ALL_SHADER_FILE_EXTENSIONS:
-            for i in range(newPathBeginInd, ind):
-                path += deps[i] + " "
-            path += deps[ind]
-            paths.append(path)
-            newPathBeginInd = ind + 1
+    
+    paths = []
+    if ext in SLANG_EXTENSIONS:
+        paths = parse_dependency_file(depfile, "slang")
+    elif ext in GLSL_EXTENSIONS:
+        paths = parse_dependency_file(depfile, "glsl")
+    elif ext in HLSL_EXTENSIONS:
+        paths = parse_dependency_file(depfile, "hlsl")
 
     # If input older than output then do not recompile
     for file in paths:
-        if os.path.getmtime(file) > os.path.getmtime(spv):
+        path = Path(file).resolve()
+        if os.path.getmtime(path) > os.path.getmtime(spv):
             return True
 
     return False
