@@ -255,7 +255,7 @@ def compile_glsl(compiler, extra_args, filepath, outputfile):
     ]
 
     if extra_args:
-        command += extra_args[0].split(" ~ ")
+        command += extra_args[0].rstrip("'").lstrip("'").split(" ~ ")
 
     subprocess.run(command)
 
@@ -273,7 +273,7 @@ def compile_hlsl(compiler, extra_args, entry, stage_version, filepath, outputfil
     ]
 
     if extra_args:
-        command += extra_args[0].split(" ~ ")
+        command += extra_args[0].rstrip("'").lstrip("'").split(" ~ ")
 
     subprocess.run(command)
 

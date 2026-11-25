@@ -53,10 +53,14 @@ void CompileSlang(const std::string& shader,
 
     const std::array<const char*, 9> argv = {
         GRACE_PY_SHADER_COMP_SCRIPT,
-        "--shaders", shader.c_str(),
-        "--spirv-dir", spirvDir.c_str(),
-        "--slangc", compiler.c_str(),
-        "--slangc-args", slangcArgs.c_str(),
+        "--shaders",
+        shader.c_str(),
+        "--spirv-dir",
+        spirvDir.c_str(),
+        "--slangc",
+        compiler.c_str(),
+        "--slangc-args",
+        slangcArgs.c_str(),
     };
 
     const pybind11::scoped_interpreter guard { true, argv.size(), argv.data() };
@@ -83,10 +87,14 @@ void CompileSlang(std::initializer_list<std::string> shaders,
 
     const std::array<const char*, 9> argv = {
         GRACE_PY_SHADER_COMP_SCRIPT,
-        "--shaders", shadersStr.c_str(),
-        "--spirv-dir", spirvDir.c_str(),
-        "--slangc", compiler.c_str(),
-        "--slangc-args", slangcArgs.c_str(),
+        "--shaders",
+        shadersStr.c_str(),
+        "--spirv-dir",
+        spirvDir.c_str(),
+        "--slangc",
+        compiler.c_str(),
+        "--slangc-args",
+        slangcArgs.c_str(),
     };
 
     const pybind11::scoped_interpreter guard { true, argv.size(), argv.data() };
@@ -112,10 +120,14 @@ void CompileGlsl(const std::string& shader,
 
     const std::array<const char*, 9> argv = {
         GRACE_PY_SHADER_COMP_SCRIPT,
-        "--shaders", shader.c_str(),
-        "--spirv-dir", spirvDir.c_str(),
-        "--glslc", compiler.c_str(),
-        "--glslc-args", glslcArgs.c_str(),
+        "--shaders",
+        shader.c_str(),
+        "--spirv-dir",
+        spirvDir.c_str(),
+        "--glslc",
+        compiler.c_str(),
+        "--glslc-args",
+        glslcArgs.c_str(),
     };
 
     const pybind11::scoped_interpreter guard { true, argv.size(), argv.data() };
@@ -142,10 +154,81 @@ void CompileGlsl(std::initializer_list<std::string> shaders,
 
     const std::array<const char*, 9> argv = {
         GRACE_PY_SHADER_COMP_SCRIPT,
-        "--shaders", shadersStr.c_str(),
-        "--spirv-dir", spirvDir.c_str(),
-        "--glslc", compiler.c_str(),
-        "--glslc-args", glslcArgs.c_str(),
+        "--shaders",
+        shadersStr.c_str(),
+        "--spirv-dir",
+        spirvDir.c_str(),
+        "--glslc",
+        compiler.c_str(),
+        "--glslc-args",
+        glslcArgs.c_str(),
+    };
+
+    const pybind11::scoped_interpreter guard { true, argv.size(), argv.data() };
+
+    try
+    {
+        pybind11::eval_file(GRACE_PY_SHADER_COMP_SCRIPT);
+    }
+    catch (const pybind11::error_already_set& e)
+    {
+        std::cerr << "Python exception:\n";
+        std::cerr << e.what() << std::endl;
+        throw;
+    }
+}
+
+void CompileHlsl(const std::string& shader,
+                 const std::string& spirvDir,
+                 const std::string& compiler,
+                 std::initializer_list<std::string> compilerArgs)
+{
+    std::string hlslcArgs = SingleStringCompilerArgs(compilerArgs);
+
+    const std::array<const char*, 9> argv = {
+        GRACE_PY_SHADER_COMP_SCRIPT,
+        "--shaders",
+        shader.c_str(),
+        "--spirv-dir",
+        spirvDir.c_str(),
+        "--hlslc",
+        compiler.c_str(),
+        "--hlslc-args",
+        hlslcArgs.c_str(),
+    };
+
+    const pybind11::scoped_interpreter guard { true, argv.size(), argv.data() };
+
+    try
+    {
+        pybind11::eval_file(GRACE_PY_SHADER_COMP_SCRIPT);
+    }
+    catch (const pybind11::error_already_set& e)
+    {
+        std::cerr << "Python exception:\n";
+        std::cerr << e.what() << std::endl;
+        throw;
+    }
+}
+
+void CompileHlsl(std::initializer_list<std::string> shaders,
+                 const std::string& spirvDir,
+                 const std::string& compiler,
+                 std::initializer_list<std::string> compilerArgs)
+{
+    std::string shadersStr = SingleStringShaders(shaders);
+    std::string hlslcArgs = SingleStringCompilerArgs(compilerArgs);
+
+    const std::array<const char*, 9> argv = {
+        GRACE_PY_SHADER_COMP_SCRIPT,
+        "--shaders",
+        shadersStr.c_str(),
+        "--spirv-dir",
+        spirvDir.c_str(),
+        "--hlslc",
+        compiler.c_str(),
+        "--hlslc-args",
+        hlslcArgs.c_str(),
     };
 
     const pybind11::scoped_interpreter guard { true, argv.size(), argv.data() };

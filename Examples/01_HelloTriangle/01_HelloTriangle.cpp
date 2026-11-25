@@ -1,16 +1,29 @@
 #include <chrono>
+#include <cstdint>
 #include <format>
+#include <iostream>
 
 #include <vulkan/vulkan_core.h>
 #include <GLFW/glfw3.h>
 #include <Grace/Grace.hpp>
 #include <Grace/Ext/ShaderCompiler.hpp>
 
+enum class ShaderLang : uint32_t
+{
+    GLSL,
+    HLSL,
+};
+
 int main()
 {
+    struct SampleOptions
+    {
+        ShaderLang shaderLang = ShaderLang::GLSL;
+        bool framebufferHasResized = false;
+    } sampleOptions;
+
     uint64_t fragmentInvocations = 0;
     const bool vsync = true;
-    bool framebufferHasResized = false;
     uint32_t windowWidth = 800;
     uint32_t windowHeight = 600;
 
@@ -21,10 +34,23 @@ int main()
     glfwWindowHint(GLFW_POSITION_X, (vm->width - windowWidth) / 2);
     glfwWindowHint(GLFW_POSITION_Y, (vm->height - windowHeight) / 2);
     GLFWwindow* pWindow = glfwCreateWindow(windowWidth, windowHeight, "Hello Triangle", nullptr, nullptr);
-    glfwSetWindowUserPointer(pWindow, &framebufferHasResized);
+    glfwSetWindowUserPointer(pWindow, &sampleOptions);
     glfwSetFramebufferSizeCallback(pWindow, [](GLFWwindow* pWindow, int width, int height) {
-        bool& self = *static_cast<bool*>(glfwGetWindowUserPointer(pWindow));
-        self = true;
+        SampleOptions& self = *static_cast<SampleOptions*>(glfwGetWindowUserPointer(pWindow));
+        self.framebufferHasResized = true;
+    });
+    glfwSetKeyCallback(pWindow, [](GLFWwindow* pWindow, int key, int scancode, int action, int mods) {
+        SampleOptions& self = *static_cast<SampleOptions*>(glfwGetWindowUserPointer(pWindow));
+        if (key == GLFW_KEY_G && action == GLFW_PRESS)
+        {
+            self.shaderLang = ShaderLang::GLSL;
+            std::cout << "Shader Language set to GLSL\n";
+        }
+        else if (key == GLFW_KEY_H && action == GLFW_PRESS)
+        {
+            self.shaderLang = ShaderLang::HLSL;
+            std::cout << "Shader Language set to HLSL\n";
+        }
     });
 
     VkSurfaceKHR surfaceKHR = nullptr;
@@ -49,10 +75,8 @@ int main()
     Grace::GraphicsPipelineHandle helloTrianglePH = pDevice->Create<Grace::GraphicsPipeline>({
         .name = "Example01::helloTrianglePH",
         .shaders = {
-            // Grace::ShaderDesc(Grace::ShaderStage::Vertex, HelloTriangle_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "01_HelloTriangle.vert.spv"),
-            // Grace::ShaderDesc(Grace::ShaderStage::Fragment, HelloTriangle_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "01_HelloTriangle.frag.spv"),
-            Grace::ShaderDesc(HelloTriangle_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "01_HelloTriangle.hlsl.VertMain.spv"),
-            Grace::ShaderDesc(HelloTriangle_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "01_HelloTriangle.hlsl.FragMain.spv"),
+            Grace::ShaderDesc(HelloTriangle_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "01_HelloTriangle.vert.spv"),
+            Grace::ShaderDesc(HelloTriangle_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "01_HelloTriangle.frag.spv"),
         },
         .graphicsState = {
             .colourAttachmentFormats = { Grace::Format::RGBA8_SRGB },
@@ -80,20 +104,35 @@ int main()
 
         if (glfwGetKey(pWindow, GLFW_KEY_C) == GLFW_PRESS && !compiling)
         {
+            std::cout << "Recompiling!\n";
             compiling = true;
             pDevice->WaitIdle();
             pDevice->Free<Grace::GraphicsPipeline>(helloTrianglePH);
 
-            // Grace::Ext::CompileGlsl(HelloTriangle_GRACE_SHADER_PROP_BASE_DIRECTORY "01_HelloTriangle.vert",
-            //                         HelloTriangle_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY,
-            //                         HelloTriangle_GRACE_SHADER_PROP_GLSL_COMPILER,
-            //                         {});
+            std::string vertSpvFilename = {};
+            std::string fragSpvFilename = {};
+            if (sampleOptions.shaderLang == ShaderLang::GLSL)
+            {
+                Grace::Ext::CompileGlsl(HelloTriangle_GRACE_SHADER_PROP_BASE_DIRECTORY "01_HelloTriangle.vert",
+                                        HelloTriangle_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY,
+                                        HelloTriangle_GRACE_SHADER_PROP_GLSL_COMPILER);
+                vertSpvFilename = "01_HelloTriangle.vert.spv";
+                fragSpvFilename = "01_HelloTriangle.frag.spv";
+            }
+            else if (sampleOptions.shaderLang == ShaderLang::HLSL)
+            {
+                Grace::Ext::CompileHlsl(HelloTriangle_GRACE_SHADER_PROP_BASE_DIRECTORY "01_HelloTriangle.hlsl",
+                                        HelloTriangle_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY,
+                                        HelloTriangle_GRACE_SHADER_PROP_HLSL_COMPILER);
+                vertSpvFilename = "01_HelloTriangle.hlsl.VertMain.spv";
+                fragSpvFilename = "01_HelloTriangle.hlsl.FragMain.spv";
+            }
 
             helloTrianglePH = pDevice->Create<Grace::GraphicsPipeline>({
                 .name = "Example01::helloTrianglePH",
                 .shaders = {
-                    Grace::ShaderDesc(HelloTriangle_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "01_HelloTriangle.vert.spv"),
-                    Grace::ShaderDesc(HelloTriangle_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "01_HelloTriangle.frag.spv"),
+                    Grace::ShaderDesc(HelloTriangle_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY + vertSpvFilename),
+                    Grace::ShaderDesc(HelloTriangle_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY + fragSpvFilename),
                 },
                 .graphicsState = {
                     .colourAttachmentFormats = { Grace::Format::RGBA8_SRGB },
@@ -220,9 +259,9 @@ int main()
 
         psqg.GetQueryIfAvailable(fragmentInvocations, "Hello Triangle Pipeline Stats", 1);
 
-        if (ss == Grace::SwapchainStatus::ShouldResize || framebufferHasResized)
+        if (ss == Grace::SwapchainStatus::ShouldResize || sampleOptions.framebufferHasResized)
         {
-            framebufferHasResized = false;
+            sampleOptions.framebufferHasResized = false;
 
             // Handle minimisation
             int width = 0;
