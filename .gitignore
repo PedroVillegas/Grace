@@ -11,6 +11,7 @@ imgui.ini
 Build/
 Examples/Assets/SPIRV/
 Examples/Bin/
+Source/Shaders/*.d
 Third-Party/imgui/docs
 Third-Party/imgui/examples
 Third-Party/imgui/misc/debuggers
