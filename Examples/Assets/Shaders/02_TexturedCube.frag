@@ -2,7 +2,7 @@
 
 #extension GL_GOOGLE_include_directive : require
 
-#include <Grace/Shaders/Bindless.glsl>
+#include <Grace/GLSL/Bindless.glsl>
 
 #extension GL_EXT_buffer_reference : require
 #extension GL_EXT_scalar_block_layout : require

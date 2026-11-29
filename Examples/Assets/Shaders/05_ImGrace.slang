@@ -1,4 +1,4 @@
-#include <Grace/Shaders/Bindless.slang>
+#include <Grace/Slang/Bindless.slang>
 
 struct PC
 {
