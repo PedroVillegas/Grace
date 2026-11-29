@@ -112,8 +112,10 @@ int main()
     const Grace::GraphicsPipelineHandle texturedCubePipeline = pDevice->Create<Grace::GraphicsPipeline>({
         .name = "Example02::texturedCubePipeline",
         .shaders = {
-            Grace::ShaderDesc(TexturedCube_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "02_TexturedCube.vert.spv"),
-            Grace::ShaderDesc(TexturedCube_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "02_TexturedCube.frag.spv"),
+            // Grace::ShaderDesc(TexturedCube_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "02_TexturedCube.vert.spv"),
+            // Grace::ShaderDesc(TexturedCube_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "02_TexturedCube.frag.spv"),
+            Grace::ShaderDesc(TexturedCube_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "02_TexturedCube.hlsl.VertMain.spv"),
+            Grace::ShaderDesc(TexturedCube_GRACE_SHADER_PROP_SPV_OUT_DIRECTORY "02_TexturedCube.hlsl.FragMain.spv"),
         },
         .graphicsState = {
             .colourAttachmentFormats = { Grace::Format::RGBA8_SRGB },

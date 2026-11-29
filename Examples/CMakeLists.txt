@@ -39,6 +39,7 @@ grace_target_compile_glsl_shaders(HelloTriangle
 )
 grace_target_compile_hlsl_shaders(HelloTriangle
 	COMPILER ${CMAKE_CURRENT_SOURCE_DIR}/Bin/dxc_2026_09_29/bin/x64/dxc.exe
+	COMPILER_ARGS -fvk-use-scalar-layout
 	SOURCES 01_HelloTriangle.hlsl
 )
 
@@ -60,6 +61,11 @@ grace_target_compile_glsl_shaders(TexturedCube
 	SOURCES
 		02_TexturedCube.frag
 		02_TexturedCube.vert
+)
+grace_target_compile_hlsl_shaders(TexturedCube
+	COMPILER ${CMAKE_CURRENT_SOURCE_DIR}/Bin/dxc_2026_09_29/bin/x64/dxc.exe
+	COMPILER_ARGS -fvk-use-scalar-layout
+	SOURCES 02_TexturedCube.hlsl
 )
 
 add_executable(ComputeShader)

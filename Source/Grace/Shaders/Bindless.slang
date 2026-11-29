@@ -1,23 +1,25 @@
-// GRACE_DO_NOT_COMPILE
+// grace no_compile
 
 #ifndef GRACE_BINDLESS_SLANG_H
 #define GRACE_BINDLESS_SLANG_H
 
-#define GRACE_BINDLESS_STORAGE_IMAGE_BINDING 0
-#define GRACE_BINDLESS_SAMPLED_IMAGE_BINDING 1
-#define GRACE_BINDLESS_COMBINED_IMAGE_SAMPLER_BINDING 2
-#define GRACE_BINDLESS_SAMPLER_BINDING 3
+#define _GRACE_BINDLESS_STORAGE_IMAGE_BINDING 0
+#define _GRACE_BINDLESS_SAMPLED_IMAGE_BINDING 1
+#define _GRACE_BINDLESS_COMBINED_IMAGE_SAMPLER_BINDING 2
+#define _GRACE_BINDLESS_SAMPLER_BINDING 3
 
-#define GRACE_BINDLESS_REQUEST_STORAGE_IMAGES() \
-    [[vk::binding(GRACE_BINDLESS_STORAGE_IMAGE_BINDING, 0)]]   \
-    __DynamicResource uGraceStorageImages[];
+namespace Grace
+{
 
-#define GRACE_BINDLESS_REQUEST_SAMPLED_IMAGES() \
-    [[vk::binding(GRACE_BINDLESS_SAMPLED_IMAGE_BINDING, 0)]]   \
-    __DynamicResource uGraceSampledImages[];
+[[vk::binding(_GRACE_BINDLESS_STORAGE_IMAGE_BINDING, 0)]]
+__DynamicResource StorageImages[];
 
-#define GRACE_BINDLESS_REQUEST_SAMPLERS() \
-    [[vk::binding(GRACE_BINDLESS_SAMPLER_BINDING, 0)]]   \
-    SamplerState uGraceSamplers[];
+[[vk::binding(_GRACE_BINDLESS_SAMPLED_IMAGE_BINDING, 0)]]
+__DynamicResource SampledImages[];
+
+[[vk::binding(_GRACE_BINDLESS_SAMPLER_BINDING, 0)]]
+SamplerState Samplers[];
+
+}
 
 #endif // GRACE_BINDLESS_SLANG_H

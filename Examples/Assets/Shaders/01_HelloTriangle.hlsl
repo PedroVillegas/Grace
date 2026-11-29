@@ -1,6 +1,8 @@
 // grace entry VertMain, vs_6_4
 // grace entry FragMain, ps_6_4
 
+#include <Grace/Shaders/Bindless.hlsl>
+
 struct VSOutput
 {
     float4 Position : SV_POSITION;
